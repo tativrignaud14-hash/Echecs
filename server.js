@@ -4,7 +4,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Engine } from './lib/engine.js';
+import { EnginePool } from './lib/engine.js';
 import { DEPTH } from './lib/analysis.js';
 import { ChessCom } from './lib/chesscom.js';
 import { createCore, safeId } from './lib/core.js';
@@ -29,8 +29,8 @@ process.on('uncaughtException', (e) => console.error('Exception non gérée :', 
 process.on('unhandledRejection', (e) => console.error('Promesse rejetée :', e));
 console.log(`Démarrage (Node ${process.version}, ${process.platform}/${process.arch}, moteur ${SF})`);
 
-const engine = await new Engine(SF).start();
-console.log(`Moteur : ${engine.name} (${engine.threads} cœurs)`);
+const engine = await new EnginePool(SF, { size: +process.env.ENGINES || null }).start();
+console.log(`Moteur : ${engine.name} (${engine.size} moteurs, ${engine.threads} cœurs)`);
 const cc = new ChessCom(DATA);
 
 // stockage sur le disque : data/<clé>.json et data/analyses/<id>.json
@@ -43,7 +43,7 @@ const store = {
   async writeAnalysis(id, a) { fs.writeFileSync(anaFile(id), JSON.stringify(a)); },
   async listAnalyses() { return fs.readdirSync(ANA).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); },
 };
-const core = await createCore({ store, engine, cc, online: ONLINE, depth: DEPTH, syncDepth: DEPTH, platform: 'mac', log: console });
+const core = await createCore({ store, engine, cc, online: ONLINE, depth: DEPTH, syncDepth: 18, platform: 'mac', log: console });
 
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };

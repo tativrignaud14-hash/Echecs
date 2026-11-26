@@ -1230,7 +1230,9 @@ function trainShow(extra = {}) {
     <div class="tr-filt">${filt.map(([k, l, n]) => `<button data-tf="${k}" class="${T.filter === k ? 'on' : ''}">${l} <b>${n}</b></button>`).join('')}</div>`;
   const when = it.end ? fmtDate(it.end) : '';
   const mvNo = 'n° ' + Math.ceil(it.ply / 2);
-  const head = `<div class="tr-ctx">Partie contre <b>${esc(it.opp)}</b>${when ? ` · ${when}` : ''} · coup ${mvNo} ${it.sr ? `<span class="muted">· ${it.sr.ok}/${it.sr.tries} réussi${it.sr.ok > 1 ? 's' : ''}</span>` : '<span class="newtag">nouveau</span>'}</div>`;
+  if (T.state === 'ask') trainVerify(it);
+  const vtag = it.verified ? `<span class="vtag" title="Meilleur coup revérifié par Stockfish">✓ vérifié prof. ${S.D || 22}</span>` : it.verifying ? '<span class="vtag">vérification…</span>' : '';
+  const head = `<div class="tr-ctx">Partie contre <b>${esc(it.opp)}</b>${when ? ` · ${when}` : ''} · coup ${mvNo} ${vtag} ${it.sr ? `<span class="muted">· ${it.sr.ok}/${it.sr.tries} réussi${it.sr.ok > 1 ? 's' : ''}</span>` : '<span class="newtag">nouveau</span>'}</div>`;
   let inner;
   if (T.state === 'ask') {
     inner = `<div class="ttl">${icon(it.cls)} Trouve le meilleur coup pour les ${sideFr(it.color)}</div>
@@ -1259,6 +1261,23 @@ function trainShow(extra = {}) {
   on('#tr-sol', () => { trainResult(false); T.state = 'shown'; trainPlayBest(); });
   on('#tr-next', () => { T.i++; trainReset(); });
   on('#tr-skip', () => { T.i++; trainReset(); });
+}
+// revérifie le meilleur coup de l'exercice à la profondeur maximale (une seule position : quelques secondes)
+function trainVerify(it) {
+  if (it.verified || it.verifying || !(it.depth < (S.D || 22))) return;
+  it.verifying = true;
+  api('/api/verify', { method: 'POST', body: JSON.stringify({ key: it.key, fen: it.fen, played: it.played.uci }) }).then((r) => {
+    it.verifying = false; it.verified = true;
+    const T = S.train; if (!T) return;
+    if (r.invalid) {
+      T.all = T.all.filter((x) => x !== it); T.queue = T.queue.filter((x) => x !== it); T.stats.total--;
+      if (trainCur() === undefined || T.state === 'ask') { toast(`Revérifié en profondeur ${S.D || 22} : ton coup de la partie était bon, exercice retiré`, 4500); if (T.queue.length) { T.i = T.i % T.queue.length; trainReset(); } else viewTraining(); }
+      return;
+    }
+    if (r.best.uci.slice(0, 4) !== it.best.uci.slice(0, 4)) { it.best = r.best; it.why = ''; }
+    else it.best = { ...it.best, depth: r.best.depth };
+    if (trainCur() === it && T.state === 'ask') trainShow();
+  }).catch(() => { it.verifying = false; });
 }
 function trainReset() { const T = S.train; T.state = 'ask'; T.fen = null; T.wrong = null; T.altOk = null; T.hinted = false; T.counted = false; if (!T.queue.length) { T.queue = trainQueue(); } trainShow(); }
 function trainPlayBest() {
@@ -1307,13 +1326,16 @@ function viewSettings() {
     <label>Sons</label><select id="snd"><option value="on">Activés</option><option value="off" ${s.sound === false ? 'selected' : ''}>Désactivés</option></select>
     ${WEB ? `<label>Profondeur d'analyse sur ce téléphone</label><select id="wd">${[12, 14, 16, 18, 20].map((d) => `<option value="${d}" ${(s.webDepth || 16) === d ? 'selected' : ''}>Profondeur ${d}${d === 16 ? ' (conseillé)' : d >= 18 ? ' (lent)' : ' (rapide)'}</option>`).join('')}</select>
       <div class="hint">Sur téléphone, Stockfish tourne sur un seul cœur : en profondeur 16, compte environ 1 à 2 minutes par partie. Le changement s'applique au prochain lancement de l'appli.</div>
-      <div class="hint">📱 Tes parties, analyses et exercices sont gardés dans ce téléphone (pas sur le Mac). Pour l'avoir comme une appli : dans Safari, bouton Partager → « Sur l'écran d'accueil ».</div>` : ''}
+      <div class="hint">📱 Tes parties, analyses et exercices sont gardés dans ce téléphone (pas sur le Mac). Pour l'avoir comme une appli : dans Safari, bouton Partager → « Sur l'écran d'accueil ».</div>`
+    : `<label>Profondeur de la synchronisation (tes dernières parties)</label><select id="sd">${[[14, 'Profondeur 14 (très rapide)'], [18, 'Profondeur 18 (conseillé, comme le mode « Rapide » de chess.com)'], [22, 'Profondeur 22 (lent, comme le mode « Normal » de chess.com)']].map(([d, l]) => `<option value="${d}" ${(S.SD || 18) === d ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="hint">La profondeur 18 est environ 5 fois plus rapide que la 22 et trouve les mêmes gaffes. Tu peux toujours réanalyser une partie en profondeur 22 en l'ouvrant, et le meilleur coup de chaque exercice est revérifié en profondeur 22.</div>`}
     <div style="margin-top:22px;display:flex;gap:10px"><button class="btn green" id="ss">Enregistrer</button></div>
     <p class="hint" id="eng"></p></div>`;
   api('/api/status').then((x) => { $('#eng').textContent = `Moteur : ${x.engine} · ${x.threads} cœur(s) · profondeur ${x.depth} · cloud Lichess et tables de finales ${x.online ? 'activés' : 'désactivés'}`; }).catch(() => {});
   $('#ss').onclick = async () => {
     const user = $('#su').value.trim(); const theme = $('#st').value; const sound = $('#snd').value === 'on';
-    const extra = WEB && $('#wd') ? { webDepth: +$('#wd').value } : {};
+    const extra = WEB && $('#wd') ? { webDepth: +$('#wd').value } : $('#sd') ? { syncDepth: +$('#sd').value } : {};
+    if (extra.syncDepth) S.SD = extra.syncDepth;
     const changed = user.toLowerCase() !== (s.user || '').toLowerCase();
     S.settings = await api('/api/settings', { method: 'POST', body: JSON.stringify({ user, theme, sound, ...extra }) });
     applyTheme();

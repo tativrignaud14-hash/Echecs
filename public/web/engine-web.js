@@ -26,7 +26,8 @@ export class WebEngine {
     });
   }
   search(fen, { depth = 16, multipv = 2, searchmoves = null } = {}) {
-    const job = this.queue.then(() => this._search(fen, depth, multipv, searchmoves));
+    this.pending = (this.pending || 0) + 1;
+    const job = this.queue.then(() => this._search(fen, depth, multipv, searchmoves)).finally(() => { this.pending--; });
     this.queue = job.catch(() => {});
     return job;
   }
@@ -58,4 +59,23 @@ export class WebEngine {
     } finally { clearTimeout(stopT); }
   }
   quit() { try { this.w && this.w.terminate(); } catch {} this.w = null; }
+}
+
+// Plusieurs Stockfish dans le téléphone (un par cœur libre, 3 au plus) : chacun analyse une position différente.
+export class WebEnginePool {
+  constructor(url, size = null) {
+    const hc = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
+    this.size = size || Math.max(1, Math.min(3, hc - 1));
+    this.engines = Array.from({ length: this.size }, () => new WebEngine(url));
+    this.name = 'Stockfish';
+  }
+  async start() {
+    const ok = await Promise.allSettled(this.engines.map((e) => e.start()));
+    this.engines = this.engines.filter((e, i) => ok[i].status === 'fulfilled');
+    if (!this.engines.length) throw (ok[0] && ok[0].reason) || new Error('Stockfish ne démarre pas');
+    this.size = this.engines.length; this.name = this.engines[0].name; this.threads = this.size;
+    return this;
+  }
+  search(fen, opts) { const e = this.engines.reduce((a, b) => (b.pending < a.pending ? b : a)); return e.search(fen, opts); }
+  quit() { for (const e of this.engines) e.quit(); }
 }

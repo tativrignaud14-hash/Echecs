@@ -572,3 +572,4 @@ body.web .quit { display: none; }
   .grow .inq { font-size: 0; gap: 0; } .grow .inq .dot { width: 10px; height: 10px; }
   .grow > div:nth-child(5) { text-align: right; }
 }
+.vtag { font-size: 11px; color: var(--green); font-weight: 700; margin-left: 4px; white-space: nowrap; }
