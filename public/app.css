@@ -573,3 +573,10 @@ body.web .quit { display: none; }
   .grow > div:nth-child(5) { text-align: right; }
 }
 .vtag { font-size: 11px; color: var(--green); font-weight: 700; margin-left: 4px; white-space: nowrap; }
+/* vérification des coups brillants */
+.verbox { padding: 12px 18px; margin-bottom: 14px; font-size: 14px; }
+.verbox.ok { color: var(--green); font-weight: 700; }
+.verbox .small2 { margin-top: 4px; }
+.vspin { display: inline-block; color: var(--brilliant); animation: spin 1.4s linear infinite; }
+.bc-v { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.bc-v.ok { color: var(--green); }

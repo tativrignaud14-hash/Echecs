@@ -548,7 +548,7 @@ async function viewBrilliants() {
   if (!S.settings.user) return viewHello();
   loadProfile().catch(() => {});
   view().innerHTML = `<div class="wrap"><div class="card bhead"><div class="bh-ic">!!</div><div><h1>Mes coups brillants</h1><p class="muted">Tous les coups « Brillant » trouvés par Stockfish dans tes parties, depuis la création de ton compte.</p></div></div>
-    <div id="autob"></div><div id="bfil"></div><div id="blist" class="bgrid"><div class="empty"><div class="spinner"></div></div></div></div>`;
+    <div id="autob"></div><div id="verb"></div><div id="bfil"></div><div id="blist" class="bgrid"><div class="empty"><div class="spinner"></div></div></div></div>`;
   S.bshow = S.bshow || 'brilliant';
   let last = '';
   const refresh = async () => {
@@ -558,8 +558,13 @@ async function viewBrilliants() {
     $('#atoggle').onclick = async () => { await api('/api/auto', { method: 'POST', body: JSON.stringify({ task: d.auto.task, enabled: !d.auto.enabled }) }); last = ''; refresh(); };
     const ad = $('#adepth'); if (ad) ad.onchange = async (e) => { await api('/api/auto', { method: 'POST', body: JSON.stringify({ depth: +e.target.value }) }); toast('Profondeur enregistrée pour les prochaines parties'); };
     $('#amode').onchange = async (e) => { await api('/api/auto', { method: 'POST', body: JSON.stringify({ mode: e.target.value }) }); last = ''; refresh(); };
+    const v = d.verify;
+    if (v) $('#verb').innerHTML = v.pending || v.current
+      ? `<div class="verbox card"><span class="vspin">⟳</span> <b>Vérification en profondeur ${v.depth}</b> · ${v.pending} coup${v.pending > 1 ? 's' : ''} brillant${v.pending > 1 ? 's' : ''} à confirmer${v.current ? ` · en cours : <b class="mv">${fig(v.current.san)}</b>` : ''}${v.etaSec ? ` · encore ~${fmtDur(v.etaSec)}` : ''}${v.done ? ` <span class="muted">· ${v.done - v.rejected} confirmé${v.done - v.rejected > 1 ? 's' : ''}, ${v.rejected} écarté${v.rejected > 1 ? 's' : ''} depuis le lancement</span>` : ''}
+        <div class="muted small2">Les coups brillants trouvés rapidement sont revérifiés un par un, en arrière-plan, à la profondeur maximale de Stockfish. Ceux qui ne tiennent pas sont retirés.</div></div>`
+      : (v.done ? `<div class="verbox card ok">✅ Tous tes coups brillants sont vérifiés en profondeur ${v.depth}${v.rejected ? ` (${v.rejected} écarté${v.rejected > 1 ? 's' : ''} depuis le lancement)` : ''}.</div>` : '');
     const nB = d.items.filter((x) => x.cls === 'brilliant').length, nG = d.items.length - nB;
-    const sig = d.items.length + S.bshow;
+    const sig = d.items.length + S.bshow + d.items.filter((x) => x.verified).length;
     if (sig === last) return; last = sig;
     $('#bfil').innerHTML = `<div class="bfil"><button data-f="brilliant" class="${S.bshow === 'brilliant' ? 'on' : ''}">${icon('brilliant')} Brillants <b>${nB}</b></button><button data-f="great" class="${S.bshow === 'great' ? 'on' : ''}">${icon('great')} Très bons <b>${nG}</b></button><button data-f="all" class="${S.bshow === 'all' ? 'on' : ''}">Les deux <b>${d.items.length}</b></button></div>`;
     $('#bfil').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { S.bshow = b.dataset.f; last = ''; refresh(); });
@@ -575,6 +580,7 @@ async function viewBrilliants() {
         <div class="bc-b"><div class="bc-mv">${icon(x.cls)} <span>${n} ${fig(x.san)}</span><span class="t-${x.cls}">${x.cls === 'brilliant' ? '!!' : '!'}</span></div>
         <div class="bc-o">contre <b>${esc(opp.name || '?')}</b> (${opp.rating || '?'})</div>
         <div class="bc-d">${x.end ? fmtDate(x.end) : ''} · ${TC_ICON[x.timeClass] || ''} ${CLASS_FR[x.timeClass] || ''}</div>
+        ${x.cls === 'brilliant' ? (x.verified ? `<div class="bc-v ok">✓ vérifié en profondeur ${x.verified}</div>` : `<div class="bc-v">⏳ vérification en profondeur ${(S.status && S.status.depth) || 22} en attente</div>`) : ''}
         ${x.comment ? `<div class="bc-x">${richText(x.comment.replace(/^Sacrifice brillant ! /, '').replace(/\s*Suite :.*$/, ''))}</div>` : ''}</div></a>`;
     }).join('');
   };
