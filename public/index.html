@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#262522">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Échecs">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Analyse d'échecs</title>
+<link rel="icon" href="pieces/wN.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<aside id="side">
+  <a class="logo" href="#/"><img src="pieces/wN.svg" alt=""><span>Analyse<b>Échecs</b></span></a>
+  <div class="syncbox"><button id="sync" class="syncbtn" title="Récupérer tes dernières parties chess.com et les analyser"><span class="sic">⟳</span><span class="stx">Synchroniser</span></button><div id="syncst" class="syncst"></div></div>
+  <nav>
+    <a href="#/" data-nav="parties"><span class="ni">♟</span><span class="nl" data-s="Parties">Mes parties</span></a>
+    <a href="#/insights" data-nav="insights"><span class="ni">📈</span><span class="nl" data-s="Insights">Insights</span></a>
+    <a href="#/entrainement" data-nav="entrainement"><span class="ni">🎯</span><span class="nl" data-s="Exercices">Entraînement</span></a>
+    <a href="#/brillants" data-nav="brillants"><span class="ni" style="color:var(--brilliant)">!!</span><span class="nl" data-s="Brillants">Coups brillants</span></a>
+    <a href="#/libre" data-nav="libre"><span class="ni">⚑</span><span class="nl" data-s="Libre">Analyse libre</span></a>
+    <a href="#/reglages" data-nav="reglages"><span class="ni">⚙</span><span class="nl" data-s="Réglages">Réglages</span></a>
+  </nav>
+  <div class="side-bottom">
+    <div class="me" id="me"></div>
+    <div class="engine" id="engine-name"></div>
+    <button class="quit" id="quit">⏻ Quitter l'appli</button>
+  </div>
+</aside>
+<div id="syncbanner" class="syncbanner"></div>
+<main id="view"></main>
+<div id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
