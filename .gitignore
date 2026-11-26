@@ -1,0 +1,4 @@
+data/
+engine/
+node_modules/
+.DS_Store
